@@ -4,7 +4,8 @@ Asistente conversacional que convierte una idea en un documento de requisitos (P
 
 ## Estado
 
-- [ ] Conversación con historial y fases
+- [x] Conversación con historial
+- [ ] Cambio de fase: producto y técnica
 - [ ] Generación del PRD
 - [ ] Índice del corpus en ChromaDB y recuperación
 - [ ] Documento técnico con fuentes
@@ -21,6 +22,15 @@ streamlit run app.py
 ```
 
 La clave de la API de Google se escribe en la barra lateral. Solo vive en la sesión y no se guarda.
+
+## Pruebas
+
+Usan un modelo simulado, así que no necesitan clave ni conexión:
+
+```bash
+pip install pytest
+pytest
+```
 
 ## Créditos
 
