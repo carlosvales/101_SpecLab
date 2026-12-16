@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from cadenas import responder_conversacion
-from config import MODELOS, TEMPERATURE
+from config import ESPERA_MAXIMA, MODELOS, REINTENTOS, TEMPERATURE
 
 SALUDO = ("Soy SpecLab, tu asistente para definir productos de software. "
           "Cuéntame qué aplicación quieres crear.")
@@ -44,7 +44,8 @@ def mostrar_configuracion() -> ChatGoogleGenerativeAI | None:
     if not api_key.strip():
         return None
     return ChatGoogleGenerativeAI(model=modelo, google_api_key=api_key.strip(),
-                                  temperature=temperatura)
+                                  temperature=temperatura, timeout=ESPERA_MAXIMA,
+                                  max_retries=REINTENTOS)
 
 
 def atender_mensaje(texto: str, llm: ChatGoogleGenerativeAI) -> None:
@@ -56,8 +57,9 @@ def atender_mensaje(texto: str, llm: ChatGoogleGenerativeAI) -> None:
             texto, construir_historial(estado.mensajes), estado.fase, llm)
     except Exception as error:  # el proveedor lanza tipos distintos según el fallo
         logging.getLogger(__name__).warning("Fallo del modelo: %s", type(error).__name__)
-        estado.error = ("No se ha podido obtener respuesta. Revisa la API key, el modelo "
-                        f"y la conexión. Tu mensaje no se ha enviado: «{texto}»")
+        estado.error = ("No se ha podido obtener respuesta. Puede que el modelo esté "
+                        "saturado: prueba con otro o revisa la API key. "
+                        f"Tu mensaje no se ha enviado: «{texto}»")
         return
     estado.mensajes += [
         {"rol": "user", "contenido": texto, "fase": estado.fase},
