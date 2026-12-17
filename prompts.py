@@ -21,8 +21,9 @@ CONVERSACION_TECNICA_PROMPT = ChatPromptTemplate.from_messages([
      "restricciones técnicas: tecnologías obligatorias o descartadas, despliegue, "
      "integraciones, datos, seguridad o experiencia del equipo. Formula una sola pregunta "
      "útil cada vez. No consultes el corpus ni generes todavía el documento técnico. "
-     "No inventes decisiones. Cuando haya suficiente información, indica que puede pulsar "
-     "«Generar documento técnico»."),
+     "No inventes decisiones. Si la persona pide cambiar algo del producto, confírmalo en "
+     "una frase e indícale que pulse «Actualizar PRD». Cuando haya suficiente información, "
+     "indica que puede pulsar «Generar documento técnico»."),
     MessagesPlaceholder("historial"),
     ("human", "{mensaje}"),
 ])
@@ -33,9 +34,14 @@ PRD_PROMPT = ChatPromptTemplate.from_messages([
      "introducción, objetivos, casos de uso e historias de usuario. No inventes requisitos: "
      "las incertidumbres deben ser prudentes. Genera identificadores consecutivos CU-01, "
      "CU-02 y HU-01, HU-02. Cada historia debe seguir la fórmula «Como ..., quiero ..., "
-     "para ...» y tener criterios de aceptación verificables."),
+     "para ...» y tener criterios de aceptación verificables. No añadas detalles que la "
+     "persona no haya dicho, como la plataforma (web o móvil). Lo que siga sin decidir "
+     "escríbelo como «pendiente de definir», no como una decisión tomada."),
     MessagesPlaceholder("historial"),
-    ("human", "Genera el PRD con la información acordada."),
+    ("human", "PRD vigente (vacío si es la primera versión):\n{prd_actual}\n\n"
+     "Genera el PRD con la información acordada. Si hay un PRD vigente, consérvalo y "
+     "aplica solo los cambios pedidos en la conversación; mantén los identificadores "
+     "de lo que no cambie."),
 ])
 
 DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([

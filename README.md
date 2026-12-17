@@ -5,8 +5,8 @@ Asistente conversacional que convierte una idea en un documento de requisitos (P
 ## Estado
 
 - [x] Conversación con historial
-- [ ] Cambio de fase: producto y técnica
-- [ ] Generación del PRD
+- [x] Cambio de fase: producto y técnica
+- [x] Generación y corrección del PRD, con validación y descarga en Markdown
 - [ ] Índice del corpus en ChromaDB y recuperación
 - [ ] Documento técnico con fuentes
 - [ ] Exportación a Markdown y CSV
