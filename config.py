@@ -5,8 +5,9 @@ CORPUS_PATH = DIRECTORIO / "corpus"
 CHROMA_DB_PATH = DIRECTORIO / "chroma_db"
 COLLECTION_NAME = "speclab"
 EMBEDDING_MODEL = "gemini-embedding-001"
-# El primero es el predeterminado: es el que responde antes.
-MODELOS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-pro-latest"]
+# El primero es el predeterminado. Medido el 17-dic con el plan gratuito: los
+# alias «-latest» daban 503 por saturación; estos respondían en 1-2 s.
+MODELOS = ["gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-flash-lite-latest"]
 ESPERA_MAXIMA = 60  # segundos por petición
 REINTENTOS = 2
 TEMPERATURE = 0.2
