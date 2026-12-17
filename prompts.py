@@ -42,6 +42,7 @@ PRD_PROMPT = ChatPromptTemplate.from_messages([
      "Genera el PRD con la información acordada. Si hay un PRD vigente, consérvalo y "
      "aplica solo los cambios pedidos en la conversación; mantén los identificadores "
      "de lo que no cambie."),
+    MessagesPlaceholder("correccion", optional=True),
 ])
 
 DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
@@ -52,4 +53,5 @@ DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
      "Devuelve solamente datos que cumplan el esquema solicitado."),
     ("human", "PRD:\n{prd}\n\nPreferencias y restricciones expresadas durante la conversación:\n"
      "{preferencias}\n\nContexto técnico recuperado:\n{contexto}"),
+    MessagesPlaceholder("correccion", optional=True),
 ])

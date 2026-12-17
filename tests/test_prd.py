@@ -101,7 +101,7 @@ def test_generar_corregir_y_conservar_el_prd(modelo_simulado):
     assert app.chat_message[-1].markdown[0].value == "[tecnica] ok"
 
     # Una salida inválida no borra la versión 1.
-    respuestas.append(ValueError("salida sin estructura"))
+    respuestas.append(cadenas.SalidaNoValida("historias_usuario.0: falta la fórmula"))
     boton_prd(app).click().run()
     assert app.session_state["prd_version"] == 1
     assert "Se conserva la versión 1" in app.error[0].value

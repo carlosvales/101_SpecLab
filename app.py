@@ -2,19 +2,17 @@
 import logging
 
 import streamlit as st
-from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
-from pydantic import ValidationError
 
-from cadenas import generar_prd, responder_conversacion
+from cadenas import SalidaNoValida, generar_prd, responder_conversacion
 from config import ESPERA_MAXIMA, MODELOS, REINTENTOS, TEMPERATURE
 from exportadores import prd_a_markdown
 
 SALUDO = ("Soy SpecLab, tu asistente para definir productos de software. "
           "Cuéntame qué aplicación quieres crear.")
-ERROR_MODELO = ("No se ha podido obtener respuesta. Puede que el modelo esté saturado: "
-                "prueba con otro o revisa la API key.")
+ERROR_MODELO = ("No se ha podido obtener respuesta de ningún modelo. Revisa la API key "
+                "o vuelve a intentarlo en unos minutos.")
 log = logging.getLogger(__name__)
 
 
@@ -50,8 +48,12 @@ def prd_pendiente() -> bool:
     return estado.prd is not None and len(estado.mensajes) > estado.prd_mensajes
 
 
-def mostrar_configuracion() -> ChatGoogleGenerativeAI | None:
-    """Dibuja la configuración de la barra lateral y devuelve el modelo, o None si falta la clave."""
+def mostrar_configuracion() -> list[ChatGoogleGenerativeAI] | None:
+    """Dibuja la configuración y devuelve los modelos, o None si falta la clave.
+
+    El elegido va primero; el resto de MODELOS queda de reserva por si Google
+    está saturado. El fallo de un modelo no deja la app sin respuesta.
+    """
     with st.sidebar:
         st.header("Configuración")
         api_key = st.text_input("API key de Google", type="password",
@@ -60,18 +62,19 @@ def mostrar_configuracion() -> ChatGoogleGenerativeAI | None:
         temperatura = st.slider("Temperatura", 0.0, 1.0, TEMPERATURE, 0.1)
     if not api_key.strip():
         return None
-    return ChatGoogleGenerativeAI(model=modelo, google_api_key=api_key.strip(),
-                                  temperature=temperatura, timeout=ESPERA_MAXIMA,
-                                  max_retries=REINTENTOS)
+    orden = [modelo] + [otro for otro in MODELOS if otro != modelo]
+    return [ChatGoogleGenerativeAI(model=nombre, google_api_key=api_key.strip(),
+                                   temperature=temperatura, timeout=ESPERA_MAXIMA,
+                                   max_retries=REINTENTOS) for nombre in orden]
 
 
-def atender_mensaje(texto: str, llm: ChatGoogleGenerativeAI) -> None:
+def atender_mensaje(texto: str, modelos: list[ChatGoogleGenerativeAI]) -> None:
     """Envía un mensaje y guarda el turno completo solo si el modelo responde."""
     estado = st.session_state
     estado.error = estado.mensaje_exito = None
     try:
         respuesta = responder_conversacion(
-            texto, construir_historial(estado.mensajes), estado.fase, llm)
+            texto, construir_historial(estado.mensajes), estado.fase, modelos)
     except Exception as error:  # el proveedor lanza tipos distintos según el fallo
         log.warning("Fallo del modelo: %s", type(error).__name__)
         estado.error = f"{ERROR_MODELO} Tu mensaje no se ha enviado: «{texto}»"
@@ -82,16 +85,16 @@ def atender_mensaje(texto: str, llm: ChatGoogleGenerativeAI) -> None:
     ]
 
 
-def actualizar_prd(llm: ChatGoogleGenerativeAI) -> None:
+def actualizar_prd(modelos: list[ChatGoogleGenerativeAI]) -> None:
     """Genera o corrige el PRD. Si falla, la versión anterior sigue intacta."""
     estado = st.session_state
     estado.error = estado.mensaje_exito = None
     try:
-        prd = generar_prd(construir_historial(estado.mensajes), llm, estado.prd)
-    except (ValidationError, OutputParserException, ValueError) as error:
+        prd = generar_prd(construir_historial(estado.mensajes), modelos, estado.prd)
+    except SalidaNoValida as error:
         log.warning("PRD no válido: %s", error)
-        estado.error = ("El modelo ha devuelto un PRD que no cumple la estructura "
-                        f"({resumir_error(error)}). {conservada('PRD', estado.prd_version)}")
+        estado.error = ("El modelo ha devuelto dos veces un PRD que no cumple la estructura "
+                        f"({error}). {conservada('PRD', estado.prd_version)}")
         return
     except Exception as error:
         log.warning("Fallo del modelo: %s", type(error).__name__)
@@ -106,22 +109,13 @@ def actualizar_prd(llm: ChatGoogleGenerativeAI) -> None:
                             "chat y pulsar «Actualizar PRD», o seguir con las preferencias técnicas.")
 
 
-def resumir_error(error: Exception) -> str:
-    """Primer problema de validación, sin volcar la salida completa del modelo."""
-    if isinstance(error, ValidationError):
-        detalle = error.errors()[0]
-        lugar = ".".join(str(parte) for parte in detalle["loc"])
-        return f"{lugar}: {detalle['msg']}" if lugar else detalle["msg"]
-    return str(error).splitlines()[0][:200]
-
-
 def conservada(documento: str, version: int) -> str:
     if version:
         return f"Se conserva la versión {version} del {documento}."
     return f"Todavía no hay ningún {documento} generado."
 
 
-def mostrar_acciones(llm: ChatGoogleGenerativeAI | None) -> None:
+def mostrar_acciones(modelos: list[ChatGoogleGenerativeAI] | None) -> None:
     """Botones de la barra lateral. El código decide qué acción está disponible."""
     estado = st.session_state
     hay_conversacion = len(estado.mensajes) > 1
@@ -129,9 +123,9 @@ def mostrar_acciones(llm: ChatGoogleGenerativeAI | None) -> None:
         st.header("Documentos")
         etiqueta = "Actualizar PRD" if estado.prd else "Generar PRD"
         if st.button(etiqueta, icon=":material/description:", use_container_width=True,
-                     disabled=llm is None or not hay_conversacion):
+                     disabled=modelos is None or not hay_conversacion):
             with st.spinner("Generando el PRD…"):
-                actualizar_prd(llm)
+                actualizar_prd(modelos)
             st.rerun()  # vuelve a dibujar botones y pestañas con el PRD nuevo
 
 
@@ -155,16 +149,16 @@ def main() -> None:
     st.caption("Asistente para definir productos de software")
     iniciar_estado()
     estado = st.session_state
-    llm = mostrar_configuracion()
+    modelos = mostrar_configuracion()
 
     # El mensaje se procesa antes de dibujar los botones para que reflejen el estado nuevo.
-    texto = st.chat_input("Escribe tu mensaje", disabled=llm is None)
-    if texto and llm is not None:
+    texto = st.chat_input("Escribe tu mensaje", disabled=modelos is None)
+    if texto and modelos is not None:
         with st.spinner("Pensando…"):
-            atender_mensaje(texto, llm)
-    mostrar_acciones(llm)
+            atender_mensaje(texto, modelos)
+    mostrar_acciones(modelos)
 
-    if llm is None:
+    if modelos is None:
         st.info("Escribe tu API key de Google en la barra lateral para empezar.")
     if estado.error:
         st.error(estado.error)

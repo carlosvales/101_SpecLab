@@ -8,8 +8,8 @@ EMBEDDING_MODEL = "gemini-embedding-001"
 # El primero es el predeterminado. Medido el 17-dic con el plan gratuito: los
 # alias «-latest» daban 503 por saturación; estos respondían en 1-2 s.
 MODELOS = ["gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-flash-lite-latest"]
-ESPERA_MAXIMA = 60  # segundos por petición
-REINTENTOS = 2
+ESPERA_MAXIMA = 45  # segundos por petición
+REINTENTOS = 1  # por modelo; si sigue fallando, entra el siguiente de MODELOS
 TEMPERATURE = 0.2
 SEARCH_K = 3
 BATCH_SIZE = 16
