@@ -49,7 +49,7 @@ def markdown(tmp_path):
 
 
 def test_fragmenta_por_seccion_y_guarda_procedencia(markdown):
-    fragmentos = indexador.cargar_fragmentos([markdown])
+    fragmentos = indexador.cargar_fragmentos([markdown], por_secciones=True)
 
     assert [f.metadata["seccion"] for f in fragmentos] == [
         "Presentación", "1. Definición y características", "2. Capacidades y papel en una solución"]
@@ -62,12 +62,15 @@ def test_fragmenta_por_seccion_y_guarda_procedencia(markdown):
     assert "microframework" in segundo.page_content
 
 
-def test_sin_fragmentar_es_un_documento_entero(markdown):
-    elementos = indexador.UnstructuredMarkdownLoader(str(markdown), mode="elements").load()
-    fragmentos = indexador.fragmentar(elementos, markdown, por_secciones=False)
+def test_por_defecto_cada_documento_es_un_fragmento(markdown):
+    fragmentos = indexador.cargar_fragmentos([markdown])
 
     assert len(fragmentos) == 1
-    assert "microframework" in fragmentos[0].page_content and "Extensiones" in fragmentos[0].page_content
+    unico = fragmentos[0]
+    assert unico.metadata["seccion"] == "Documento completo"
+    assert unico.metadata["source"].endswith("02_backend/flask.md")
+    assert "1. Definición y características" in unico.page_content
+    assert "microframework" in unico.page_content and "Extensiones" in unico.page_content
 
 
 def _base(tmp_path, textos):

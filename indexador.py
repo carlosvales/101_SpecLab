@@ -1,5 +1,5 @@
-"""Prepara la base documental: carga cada Markdown con Unstructured, lo divide en
-fragmentos por sección y los indexa en ChromaDB con su procedencia."""
+"""Prepara la base documental: carga cada Markdown con Unstructured y lo indexa en
+ChromaDB con su procedencia, entero o dividido por secciones (FRAGMENTAR en config.py)."""
 import os
 import time
 from getpass import getpass
@@ -56,12 +56,12 @@ def fragmentar(elementos: list[Document], ruta: Path, por_secciones: bool = FRAG
     return fragmentos
 
 
-def cargar_fragmentos(archivos: list[Path]) -> list[Document]:
+def cargar_fragmentos(archivos: list[Path], por_secciones: bool = FRAGMENTAR) -> list[Document]:
     """Carga cada Markdown elemento a elemento y devuelve todos sus fragmentos."""
     fragmentos = []
     for ruta in archivos:
         elementos = UnstructuredMarkdownLoader(str(ruta), mode="elements").load()
-        fragmentos.extend(fragmentar(elementos, ruta))
+        fragmentos.extend(fragmentar(elementos, ruta, por_secciones))
     return fragmentos
 
 
@@ -119,7 +119,7 @@ def indexar() -> None:
     if not api_key:
         raise ValueError("La API key no puede estar vacía. No se ha modificado la base.")
 
-    # 2. Cargamos los Markdown con Unstructured y los dividimos por secciones.
+    # 2. Cargamos los Markdown con Unstructured; enteros o por secciones, según FRAGMENTAR.
     archivos = sorted(archivo for archivo in CORPUS_PATH.rglob("*")
                       if archivo.is_file() and archivo.suffix.lower() == ".md")
     if not archivos:
