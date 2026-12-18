@@ -13,3 +13,6 @@ REINTENTOS = 1  # por modelo; si sigue fallando, entra el siguiente de MODELOS
 TEMPERATURE = 0.2
 SEARCH_K = 3
 BATCH_SIZE = 16
+# Un fragmento por sección («## …») de cada Markdown. Con False se indexa cada
+# documento entero, como en la plantilla original.
+FRAGMENTAR = True

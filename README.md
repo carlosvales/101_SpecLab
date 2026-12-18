@@ -7,7 +7,7 @@ Asistente conversacional que convierte una idea en un documento de requisitos (P
 - [x] Conversación con historial
 - [x] Cambio de fase: producto y técnica
 - [x] Generación y corrección del PRD, con validación y descarga en Markdown
-- [ ] Índice del corpus en ChromaDB y recuperación
+- [x] Índice del corpus en ChromaDB, por fragmentos y con su procedencia, y recuperación
 - [ ] Documento técnico con fuentes
 - [ ] Exportación a Markdown y CSV
 - [ ] Publicación en Streamlit
@@ -23,9 +23,21 @@ streamlit run app.py
 
 La clave de la API de Google se escribe en la barra lateral. Solo vive en la sesión y no se guarda.
 
+## Base documental
+
+Antes de usar el documento técnico hay que indexar el corpus una vez, y otra vez cada vez que cambie:
+
+```bash
+python indexador.py   # pide la clave si no está en GOOGLE_API_KEY
+```
+
+Cada Markdown de `corpus/` se carga con Unstructured y se divide en un fragmento por sección (`## …`), más uno con la presentación del documento: 46 documentos dan 368 fragmentos. Cada fragmento guarda su procedencia (archivo, documento, sección y categoría), y se indexa con `gemini-embedding-001` en una colección de ChromaDB con distancia coseno. Para indexar cada documento entero, como en la plantilla, basta con poner `FRAGMENTAR = False` en `config.py`.
+
+Los embeddings se calculan antes de tocar la base: si el proveedor falla a mitad, la colección anterior sigue intacta. Si el plan gratuito limita las peticiones (error 429), el indexador espera y reintenta.
+
 ## Pruebas
 
-Usan un modelo simulado, así que no necesitan clave ni conexión:
+Usan un modelo y unos embeddings simulados, así que no necesitan clave ni conexión:
 
 ```bash
 pip install pytest
